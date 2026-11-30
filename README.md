@@ -322,3 +322,16 @@ a portaria registrou alguma entrada (dias letivos).
 - Use senhas fortes e não compartilhe o login entre pessoas: cada registro grava quem o fez.
 - Ao sair, os dados de cadastro continuam no aparelho para uso offline. Em celular que deixar de ser
   usado pela escola, limpe os dados do site nas configurações do navegador.
+
+---
+
+## Tela da cozinha (contagem pública)
+
+`cozinha.html` mostra só o **número de alunos com entrada hoje** (RMs distintos, sem os cancelados),
+em letras grandes, e se atualiza sozinha a cada 15 s. Não pede login e não mostra nome, RM nem turma.
+
+Link: **https://etecesm-hub.github.io/portaria/cozinha.html**
+
+Para funcionar, o Apps Script precisa do arquivo `apps-script/cozinha.gs` e do `doGet` atualizado do
+`code.gs`. Depois de colar, publique uma nova versão **na mesma implantação** (Implantar → Gerenciar
+implantações → ✏️ → Versão: *Nova versão* → Implantar), para a URL `/exec` não mudar.
