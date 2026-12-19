@@ -1,10 +1,11 @@
 /* Service Worker — deixa o app abrir e funcionar sem internet.
    Ao alterar qualquer arquivo do app, aumente a VERSAO para os celulares baixarem a nova versão. */
-const VERSAO = 'portaria-v1.7.1';
+const VERSAO = 'portaria-v1.8.0';
 
 const ARQUIVOS = [
   './',
   './index.html',
+  './carteirinha.html',
   './manifest.webmanifest',
   './css/style.css',
   './js/config.js',
@@ -66,12 +67,14 @@ self.addEventListener('fetch', (e) => {
   // Tela da cozinha: sempre da rede (página pública e independente do app)
   if (url.pathname.endsWith('/cozinha.html')) return;
 
-  // Páginas: rede primeiro (pega atualização), cache se offline
+  // Páginas: rede primeiro (pega atualização), cache se offline.
+  // Cada página fica guardada com a própria chave (o gerador de carteirinha não pode sobrescrever o index).
   if (req.mode === 'navigate') {
+    const pagina = url.pathname.endsWith('/carteirinha.html') ? './carteirinha.html' : './index.html';
     e.respondWith(fetch(req).then((r) => {
-      if (r && r.ok) { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put('./index.html', copia)); }
+      if (r && r.ok) { const copia = r.clone(); caches.open(VERSAO).then((c) => c.put(pagina, copia)); }
       return r;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(() => caches.match(pagina).then((c) => c || caches.match('./index.html'))));
     return;
   }
 

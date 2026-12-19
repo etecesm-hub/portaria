@@ -152,6 +152,16 @@
       <p class="dica">Baixe a planilha já preenchida com RM, nome e turma de todos os alunos cadastrados. Preencha as colunas <b>RESPONSAVEL</b> e <b>TELEFONE</b> (com DDD) e importe aqui mesmo. Linhas sem telefone são ignoradas; telefones já cadastrados são substituídos pelos da planilha.</p>
       <button id="btn-modelo-contatos" class="btn btn-sec btn-bloco" type="button">📊 Baixar planilha de contatos</button>
     </section>
+    <!-- ---------- CARTEIRINHA ---------- -->
+    <section id="aba-carteirinha" class="aba" hidden>
+      <h2 class="titulo-sec">Carteirinha estudantil</h2>
+      <p class="dica">Gera as carteirinhas (frente e verso, tamanho cartão) em PDF, com os alunos e as fotos já cadastrados neste aparelho. Validade padrão: <b>01/07/2026 a 01/07/2027</b> (pode ser alterada no gerador).</p>
+      <div class="filtros">
+        <select id="cart-turma" style="grid-column: 1 / -1"></select>
+      </div>
+      <p id="cart-info" class="dica"></p>
+      <button id="btn-carteirinha" class="btn btn-primario btn-bloco" type="button">🪪 Abrir gerador de carteirinhas</button>
+    </section>
   </main>
 
   <nav class="abas">
@@ -159,6 +169,7 @@
     <button data-aba="hoje"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M7 2v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-2V2h-2v2H9V2zm-2 8h14v10H5z"/></svg>Dia</button>
     <button data-aba="alunos"><svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 12a4 4 0 1 0-4-4 4 4 0 0 0 4 4m0 2c-4 0-8 2-8 5v1h16v-1c0-3-4-5-8-5"/></svg>Alunos</button>
     <button data-aba="importar" data-admin><svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 20h14v-2H5zm7-16-5 5h3v6h4V9h3z"/></svg>Importar</button>
+    <button data-aba="carteirinha" data-admin><svg viewBox="0 0 24 24"><path fill="currentColor" d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1m1 2v10h16V7zm2 2h5v6H6zm7 1h5v2h-5zm0 3h4v2h-4z"/></svg>Carteirinha</button>
   </nav>
 </div>
 

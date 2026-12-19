@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carteirinha Estudantil · Portaria</title>
+<meta name="theme-color" content="#b2140f">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<style>
+  :root {
+    --red: #e4483c;
+    --red-dark: #8c1c1c;
+    --teal: #3f5b63;
+    --ink: #1d1d1d;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", Arial, Helvetica, sans-serif; background: #eef1f4; color: var(--ink); }
+
+  /* ---------- Painel de controle (não imprime) ---------- */
+  .panel { max-width: 1100px; margin: 16px auto; background: #fff; border-radius: 10px; padding: 16px 20px; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .panel h1 { font-size: 20px; margin: 0 0 4px; }
+  .topbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 6px; }
+  .topbar a { color: #b2140f; font-weight: 600; text-decoration: none; font-size: 14px; }
+  .app-src { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: #fbeceb; border-radius: 8px; padding: 8px 10px; margin-bottom: 10px; }
+  .app-src[hidden] { display: none; }
+  .app-src select { padding: 6px; border: 1px solid #bbb; border-radius: 6px; font: inherit; min-width: 220px; }
+  .panel p.hint { margin: 2px 0 12px; color: #555; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px 14px; }
+  .grid label { display: flex; flex-direction: column; font-size: 12px; color: #444; gap: 3px; }
+  .grid input, .grid textarea { font: inherit; font-size: 14px; padding: 6px 8px; border: 1px solid #c9ced4; border-radius: 6px; }
+  .grid textarea { min-height: 54px; resize: vertical; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+  button, .filebtn { font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 6px; border: 1px solid #b8bec5; background: #f6f7f9; cursor: pointer; }
+  button.primary { background: var(--red); border-color: var(--red); color: #fff; font-weight: 600; }
+  .filebtn input { display: none; }
+  #status { font-size: 13px; color: #2c6e2c; }
+  #status.err { color: #b3261e; }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+  table.list { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+  table.list th, table.list td { border-bottom: 1px solid #e3e6ea; padding: 4px 6px; text-align: left; }
+  table.list td.ok { color: #2c6e2c; } table.list td.no { color: #b3261e; }
+  table.list button { padding: 2px 8px; font-size: 12px; }
+
+  /* ---------- Folha de impressão ---------- */
+  #sheet { width: 210mm; margin: 0 auto 30px; background: #fff; padding: 8mm 10mm; box-shadow: 0 1px 4px rgba(0,0,0,.12); }
+  .pair { display: flex; gap: 6mm; justify-content: center; margin-bottom: 2.6mm; break-inside: avoid; page-break-inside: avoid; }
+
+  /* ---------- Cartão (padrão CR80: 85,6 x 54 mm) ---------- */
+  .card { position: relative; width: 85.6mm; height: 54mm; background: #fff; overflow: hidden; outline: 0.2mm dashed #bbb; outline-offset: 0.6mm; }
+  .card .frame { position: absolute; inset: 1.2mm; border: 0.45mm solid var(--red); }
+  .card .wm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15mm; font-weight: 800; color: rgba(228,72,60,.13); transform: rotate(-18deg); pointer-events: none; z-index: 9; letter-spacing: 1mm; }
+
+  /* Cabeçalho com logos */
+  .hdr { position: absolute; left: 3.5mm; right: 3.5mm; top: 3mm; height: 11mm; }
+  .hdr .img-hdr { position: absolute; left: 0; top: 1.5mm; width: 52mm; height: 7mm; object-fit: contain; object-position: left center; }
+  .cps { position: absolute; left: 0.5mm; top: 3.6mm; font-family: "Times New Roman", Georgia, serif; font-variant: small-caps; color: var(--red-dark); font-size: 3.05mm; letter-spacing: -0.15mm; white-space: nowrap; }
+  .gov { position: absolute; left: 26.5mm; top: 2.2mm; display: flex; align-items: center; gap: 0.8mm; }
+  .gov svg { width: 7mm; height: 4.5mm; }
+  .gov .t { font-weight: 800; font-size: 2.35mm; line-height: 1.02; color: #2b2b2b; letter-spacing: -0.05mm; }
+  .etec { position: absolute; right: 0.5mm; top: 0; text-align: right; line-height: 1; }
+  .etec .big { font-size: 9.2mm; font-weight: 600; color: var(--teal); letter-spacing: -0.3mm; }
+  .etec .sub { font-size: 2.5mm; font-weight: 700; color: var(--red); margin-top: 0.3mm; }
+  .etec .city { font-size: 1.6mm; color: #6c8088; margin-top: 0.3mm; }
+
+  /* Frente */
+  .photo { position: absolute; left: 4.3mm; top: 15mm; width: 18mm; height: 21.5mm; border: 0.35mm solid var(--red); padding: 0.6mm; background: #fff; }
+  .photo img { width: 100%; height: 100%; object-fit: cover; display: block; background: #dfe6ec; }
+  .box { position: absolute; z-index: 2; background: #fff; border: 0.3mm solid var(--red); border-radius: 1.2mm; display: flex; align-items: center; justify-content: center; }
+  .box .lbl { position: absolute; top: -1.3mm; left: 3mm; background: #fff; padding: 0 0.6mm; font-size: 1.55mm; font-weight: 700; color: var(--red); text-transform: uppercase; line-height: 1.2; }
+  .box .val { font-size: 2.9mm; white-space: nowrap; color: #222; padding: 0 1mm; text-align: center; line-height: 1.1; }
+  .b-ra   { left: 24.5mm; top: 17mm; width: 17.5mm; height: 5.2mm; }
+  .b-cur  { left: 24.5mm; top: 24.4mm; width: 27mm; height: 5.2mm; }
+  .b-mat  { left: 53.5mm; top: 24.4mm; width: 17.5mm; height: 5.2mm; }
+  .b-rg   { left: 24.5mm; top: 31.6mm; width: 27mm; height: 5.2mm; }
+  .b-val  { left: 53.5mm; top: 31.6mm; width: 17.5mm; height: 5.2mm; }
+  .b-val .val { font-size: 1.7mm; white-space: normal; line-height: 1.05; }
+  .swoosh { position: absolute; right: -30mm; bottom: -43mm; width: 62mm; height: 62mm; border-radius: 50%; background: var(--red); }
+  .namebar { position: absolute; left: 4.3mm; top: 38.6mm; width: 72.5mm; height: 5mm; border: 0.3mm solid var(--red); border-radius: 1.2mm; background: #fff; display: flex; align-items: center; justify-content: center; z-index: 2; }
+  .namebar .val { font-size: 3.1mm; font-weight: 700; white-space: nowrap; padding: 0 1.5mm; letter-spacing: 0.05mm; }
+  .estudante { position: absolute; left: 4mm; width: 60mm; top: 44.6mm; text-align: center; font-size: 5.6mm; font-weight: 800; color: var(--red); letter-spacing: 0.2mm; z-index: 2; }
+
+  /* Verso */
+  .legal { position: absolute; left: 4mm; right: 4mm; top: 17.8mm; text-align: center; font-size: 2.25mm; line-height: 1.3; color: #222; }
+  .site { position: absolute; left: 4mm; right: 4mm; top: 36.5mm; text-align: center; font-size: 2.6mm; font-weight: 800; color: var(--red); }
+  .sign { position: absolute; left: 20mm; width: 40mm; top: 39.5mm; height: 7mm; display: flex; align-items: flex-end; justify-content: center; }
+  .sign img { max-width: 100%; max-height: 7mm; }
+  .sigline { position: absolute; left: 20mm; width: 40mm; top: 46.6mm; border-top: 0.25mm solid #222; }
+  .sigtxt { position: absolute; left: 20mm; width: 40mm; top: 47.2mm; text-align: center; font-size: 2.3mm; color: #222; }
+
+  @page { size: A4 portrait; margin: 6mm 8mm; }
+  @media print {
+    body { background: #fff; }
+    .panel { display: none !important; }
+    #sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+
+<div class="panel" id="panel">
+  <div class="topbar"><a href="./">← Voltar ao app</a><h1>Gerador de Carteirinha Estudantil</h1></div>
+  <div class="app-src" id="appSrc" hidden>
+    <b>Alunos do app:</b>
+    <select id="selTurma"></select>
+    <button class="primary" id="btnApp">Carregar alunos e fotos</button>
+  </div>
+  <p class="hint">1) Confira os dados da escola. 2) Importe a lista de alunos (CSV) e as fotos (nome do arquivo = RA ou RM, ex.: <code>27247.jpg</code>). 3) Clique em <b>Gerar PDF</b> e escolha “Salvar como PDF”, escala 100%, sem cabeçalhos/rodapés.</p>
+
+  <div class="grid">
+    <label>Nome da unidade (abaixo de “Etec”)<input id="cfgUnidade"></label>
+    <label>Cidade<input id="cfgCidade"></label>
+    <label>Site<input id="cfgSite"></label>
+    <label>Validade (início)<input id="cfgValIni" placeholder="dd/mm/aaaa"></label>
+    <label>Validade (fim)<input id="cfgValFim" placeholder="dd/mm/aaaa"></label>
+    <label>Data de matrícula padrão (se não vier no CSV)<input id="cfgMatricula" placeholder="dd/mm/aaaa"></label>
+    <label>Curso padrão (se não vier no CSV)<input id="cfgCurso"></label>
+    <label>Texto do cargo (assinatura)<input id="cfgCargo"></label>
+    <label style="grid-column: 1 / -1">Texto legal do verso<textarea id="cfgLegal"></textarea></label>
+    <label style="grid-column: 1 / -1">Endereço (linha final do verso)<input id="cfgEndereco"></label>
+  </div>
+
+  <div class="row">
+    <label class="filebtn">📄 Importar alunos (CSV)<input type="file" id="fCsv" accept=".csv,text/csv"></label>
+    <label class="filebtn">🖼️ Importar fotos<input type="file" id="fFotos" accept="image/*" multiple></label>
+    <label class="filebtn">✍️ Assinatura (PNG)<input type="file" id="fAss" accept="image/*"></label>
+    <label class="filebtn">🏛️ Faixa de logos oficial (opcional)<input type="file" id="fLogo" accept="image/*"></label>
+    <button id="btnDemo">Carregar exemplo</button>
+    <button id="btnLimpar">Limpar alunos</button>
+    <button class="primary" id="btnPrint">Gerar PDF</button>
+    <span id="status"></span>
+  </div>
+
+  <details>
+    <summary>Adicionar aluno manualmente</summary>
+    <div class="grid" style="margin-top:8px">
+      <label>Nome<input id="mNome"></label>
+      <label>RA<input id="mRa"></label>
+      <label>Curso<input id="mCurso"></label>
+      <label>RG<input id="mRg"></label>
+      <label>Matrícula<input id="mMat" placeholder="dd/mm/aaaa"></label>
+      <label>Foto<input id="mFoto" type="file" accept="image/*"></label>
+    </div>
+    <div class="row"><button id="btnAdd">Adicionar</button></div>
+  </details>
+
+  <details open>
+    <summary>Alunos (<span id="qtd">0</span>)</summary>
+    <table class="list"><thead><tr><th>RA</th><th>Nome</th><th>Curso</th><th>RG</th><th>Foto</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+  </details>
+</div>
+
+<div id="sheet"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const DEFAULTS = {
+    unidade: 'da Zona Leste',
+    cidade: 'São Paulo',
+    site: 'www.eteczonaleste.com.br',
+    valIni: '01/07/2026',
+    valFim: '01/07/2027',
+    matricula: '',
+    curso: '',
+    cargo: 'Diretor',
+    legal: 'Lei nº 2.208 de 17/08/2001 ref. à obtenção de descontos em estabelecimentos de entretenimento, cultura e lazer. Este documento é de uso pessoal e intransferível; Escola Técnica Estadual da Zona Leste',
+    endereco: 'Avenida Águia de Haia, 2633 03685-4026'
+  };
+  const CFG_FIELDS = { unidade: 'cfgUnidade', cidade: 'cfgCidade', site: 'cfgSite', valIni: 'cfgValIni', valFim: 'cfgValFim',
+    matricula: 'cfgMatricula', curso: 'cfgCurso', cargo: 'cfgCargo', legal: 'cfgLegal', endereco: 'cfgEndereco' };
+  const STORE_KEY = 'carteirinha_cfg_v1';
+
+  const $ = id => document.getElementById(id);
+  const state = { cfg: { ...DEFAULTS }, alunos: [], fotos: new Map(), assinatura: '', logo: '', demo: false };
+
+  const PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 72"><rect width="60" height="72" fill="#dfe6ec"/>' +
+    '<circle cx="30" cy="27" r="12" fill="#9aa8b3"/><path d="M8 72c2-16 11-24 22-24s20 8 22 24z" fill="#9aa8b3"/></svg>');
+
+  // ---------- util ----------
+  function setStatus(msg, err) { const s = $('status'); s.textContent = msg; s.className = err ? 'err' : ''; }
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function norm(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toUpperCase(); }
+  function keyOf(s) { return String(s || '').replace(/\D/g, ''); }
+  function validDate(s) { return /^\d{2}\/\d{2}\/\d{4}$/.test(s || ''); }
+  function readAsDataURL(file) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsDataURL(file); });
+  }
+  function readAsText(file) {
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(r.error); r.readAsText(file, 'UTF-8'); });
+  }
+
+  // CSV com suporte a aspas, ; ou , e BOM
+  function parseCSV(text) {
+    text = text.replace(/^\uFEFF/, '');
+    const first = text.split(/\r?\n/, 1)[0] || '';
+    const sep = (first.split(';').length > first.split(',').length) ? ';' : ',';
+    const rows = []; let row = [], cur = '', q = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (q) {
+        if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+        else cur += c;
+      } else if (c === '"') q = true;
+      else if (c === sep) { row.push(cur); cur = ''; }
+      else if (c === '\n' || c === '\r') {
+        if (c === '\r' && text[i + 1] === '\n') i++;
+        row.push(cur); cur = '';
+        if (row.some(v => v.trim() !== '')) rows.push(row);
+        row = [];
+      } else cur += c;
+    }
+    row.push(cur); if (row.some(v => v.trim() !== '')) rows.push(row);
+    return rows;
+  }
+
+  function alunosFromCSV(text) {
+    const rows = parseCSV(text);
+    if (rows.length < 2) throw new Error('CSV vazio ou sem cabeçalho.');
+    const head = rows[0].map(norm);
+    const idx = names => head.findIndex(h => names.includes(h));
+    const iNome = idx(['NOME', 'NOME COMPLETO', 'ALUNO']);
+    const iRa = idx(['RA']), iRm = idx(['RM', 'MATRICULA RM']);
+    const iCurso = idx(['CURSO']), iRg = idx(['RG']);
+    const iMat = idx(['MATRICULA', 'DATA MATRICULA', 'DATA DE MATRICULA']);
+    const iIng = idx(['INGRESSO', 'ANO INGRESSO']);
+    if (iNome < 0) throw new Error('Coluna NOME não encontrada no CSV.');
+    if (iRa < 0 && iRm < 0) throw new Error('Coluna RA ou RM não encontrada no CSV.');
+    const get = (r, i) => (i >= 0 && r[i] != null ? String(r[i]).trim() : '');
+    return rows.slice(1).map(r => ({
+      nome: get(r, iNome).toUpperCase(),
+      ra: get(r, iRa) || get(r, iRm),
+      rm: get(r, iRm),
+      curso: get(r, iCurso),
+      rg: get(r, iRg),
+      matricula: get(r, iMat),
+      ingresso: get(r, iIng)
+    })).filter(a => a.nome);
+  }
+
+  function cursoLabel(c) {
+    const n = norm(c);
+    if (!n) return state.cfg.curso || '';
+    // "NOVOTEC ADMINISTRACAO" -> "T. ADMINISTRAÇÃO" (padrão do modelo)
+    const m = n.match(/^(?:NOVOTEC|TECNICO EM|TEC\.?|T\.)\s+(.+)$/);
+    const base = (m ? m[1] : n).replace(/ADMINISTRACAO/, 'ADMINISTRAÇÃO').replace(/INFORMATICA/, 'INFORMÁTICA')
+      .replace(/ELETRONICA/, 'ELETRÔNICA').replace(/MECANICA/, 'MECÂNICA').replace(/LOGISTICA/, 'LOGÍSTICA');
+    return m ? 'T. ' + base : base;
+  }
+
+  function matriculaOf(a) {
+    if (a.matricula) return a.matricula;
+    if (state.cfg.matricula) return state.cfg.matricula;
+    return a.ingresso ? a.ingresso : '';
+  }
+
+  // Reduz a fonte até o texto caber na largura da caixa
+  function fit(node, minMm) {
+    const pxPerMm = 96 / 25.4; let size = parseFloat(getComputedStyle(node).fontSize);
+    const min = (minMm || 1.6) * pxPerMm; const box = node.parentElement;
+    let guard = 40;
+    while (guard-- > 0 && (node.scrollWidth > box.clientWidth - 2 || node.scrollHeight > box.clientHeight) && size > min) {
+      size -= 0.4; node.style.fontSize = size + 'px';
+    }
+  }
+
+  // ---------- render ----------
+  function header() {
+    const h = el('div', 'hdr');
+    if (state.logo) {
+      const img = el('img', 'img-hdr'); img.src = state.logo; img.alt = 'Logos'; h.appendChild(img);
+    } else {
+      h.appendChild(el('div', 'cps', 'Centro Paula Souza'));
+      const gov = el('div', 'gov');
+      gov.innerHTML = '<svg viewBox="0 0 70 45" aria-hidden="true"><g fill="none" stroke="#555" stroke-width="2.4">' +
+        '<path d="M2 20 Q35 8 68 20"/><path d="M2 26 Q35 14 68 26"/><path d="M2 32 Q35 20 68 32"/><path d="M2 38 Q35 26 68 38"/></g>' +
+        '<rect x="22" y="2" width="16" height="12" fill="#d3302f"/></svg>';
+      const t = el('div', 't'); t.append('GOVERNO DE', document.createElement('br'), 'SÃO PAULO'); gov.appendChild(t);
+      h.appendChild(gov);
+    }
+    const e = el('div', 'etec');
+    e.appendChild(el('div', 'big', 'Etec'));
+    e.appendChild(el('div', 'sub', state.cfg.unidade));
+    e.appendChild(el('div', 'city', state.cfg.cidade));
+    h.appendChild(e);
+    return h;
+  }
+
+  function box(cls, label, value) {
+    const b = el('div', 'box ' + cls); b.appendChild(el('span', 'lbl', label));
+    const v = el('div', 'val'); if (value instanceof Node) v.appendChild(value); else v.textContent = value || ''; b.appendChild(v);
+    return b;
+  }
+
+  function front(a) {
+    const c = el('div', 'card front');
+    c.appendChild(el('div', 'frame'));
+    c.appendChild(el('div', 'swoosh'));
+    c.appendChild(header());
+    const p = el('div', 'photo'); const img = el('img');
+    img.alt = 'Foto'; img.src = state.fotos.get(keyOf(a.ra)) || state.fotos.get(keyOf(a.rm)) || a.foto || PLACEHOLDER;
+    p.appendChild(img); c.appendChild(p);
+    c.appendChild(box('b-ra', 'RA', a.ra));
+    c.appendChild(box('b-cur', 'Curso', cursoLabel(a.curso)));
+    c.appendChild(box('b-mat', 'Matrícula', matriculaOf(a)));
+    c.appendChild(box('b-rg', 'RG', a.rg));
+    const vv = document.createDocumentFragment(); vv.append(state.cfg.valIni, document.createElement('br'), 'a ' + state.cfg.valFim);
+    c.appendChild(box('b-val', 'Validade', vv));
+    const nb = el('div', 'namebar'); nb.appendChild(el('div', 'val', a.nome)); c.appendChild(nb);
+    c.appendChild(el('div', 'estudante', 'ESTUDANTE'));
+    if (state.demo) c.appendChild(el('div', 'wm', 'MODELO'));
+    return c;
+  }
+
+  function back() {
+    const c = el('div', 'card back');
+    c.appendChild(el('div', 'frame'));
+    c.appendChild(header());
+    const l = el('div', 'legal'); l.append(state.cfg.legal, document.createElement('br'), state.cfg.endereco); c.appendChild(l);
+    c.appendChild(el('div', 'site', state.cfg.site));
+    const s = el('div', 'sign');
+    if (state.assinatura) { const i = el('img'); i.src = state.assinatura; i.alt = 'Assinatura'; s.appendChild(i); }
+    c.appendChild(s);
+    c.appendChild(el('div', 'sigline'));
+    c.appendChild(el('div', 'sigtxt', state.cfg.cargo));
+    if (state.demo) c.appendChild(el('div', 'wm', 'MODELO'));
+    return c;
+  }
+
+  function render() {
+    const sheet = $('sheet'); sheet.replaceChildren();
+    state.alunos.forEach(a => { const p = el('div', 'pair'); p.append(front(a), back()); sheet.appendChild(p); });
+    sheet.style.display = state.alunos.length ? '' : 'none';
+    sheet.querySelectorAll('.box .val, .namebar .val').forEach(n => fit(n));
+    sheet.querySelectorAll('.legal').forEach(n => {
+      const pxPerMm = 96 / 25.4; let size = parseFloat(getComputedStyle(n).fontSize); let g = 30;
+      while (g-- > 0 && n.offsetTop + n.offsetHeight > 36.2 * pxPerMm && size > 1.5 * pxPerMm) { size -= 0.3; n.style.fontSize = size + 'px'; }
+    });
+    renderTable();
+  }
+
+  function renderTable() {
+    const tb = $('tb'); tb.replaceChildren(); $('qtd').textContent = state.alunos.length;
+    state.alunos.forEach((a, i) => {
+      const tr = el('tr');
+      const temFoto = !!(state.fotos.get(keyOf(a.ra)) || state.fotos.get(keyOf(a.rm)) || a.foto);
+      [a.ra, a.nome, cursoLabel(a.curso), a.rg || '—'].forEach(v => tr.appendChild(el('td', '', v)));
+      tr.appendChild(el('td', temFoto ? 'ok' : 'no', temFoto ? 'ok' : 'sem foto'));
+      const td = el('td'); const b = el('button', '', 'remover');
+      b.addEventListener('click', () => { state.alunos.splice(i, 1); render(); });
+      td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    });
+  }
+
+  // ---------- config ----------
+  function loadCfg() {
+    try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}'); Object.assign(state.cfg, saved); } catch (_) { /* ignora */ }
+    // validade sempre parte do padrão vigente se o salvo estiver inválido
+    if (!validDate(state.cfg.valIni)) state.cfg.valIni = DEFAULTS.valIni;
+    if (!validDate(state.cfg.valFim)) state.cfg.valFim = DEFAULTS.valFim;
+    for (const [k, id] of Object.entries(CFG_FIELDS)) {
+      $(id).value = state.cfg[k] || '';
+      $(id).addEventListener('input', () => {
+        state.cfg[k] = $(id).value.trim();
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state.cfg)); } catch (_) { /* modo privado */ }
+        render();
+      });
+    }
+  }
+
+  // ---------- eventos ----------
+  $('fCsv').addEventListener('change', async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    try {
+      const lista = alunosFromCSV(await readAsText(f));
+      state.demo = false; state.alunos = lista; render();
+      setStatus(lista.length + ' aluno(s) importado(s).');
+    } catch (e) { setStatus('Erro no CSV: ' + e.message, true); }
+    ev.target.value = '';
+  });
+
+  $('fFotos').addEventListener('change', async ev => {
+    const files = [...ev.target.files]; let n = 0;
+    for (const f of files) {
+      const k = keyOf(f.name.replace(/\.[^.]+$/, ''));
+      if (!k) continue;
+      try { state.fotos.set(k, await readAsDataURL(f)); n++; } catch (_) { /* ignora arquivo ilegível */ }
+    }
+    render(); setStatus(n + ' foto(s) carregada(s). O nome do arquivo deve ser o RA ou RM do aluno.');
+    ev.target.value = '';
+  });
+
+  $('fAss').addEventListener('change', async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    state.assinatura = await readAsDataURL(f); render(); ev.target.value = '';
+  });
+  $('fLogo').addEventListener('change', async ev => {
+    const f = ev.target.files[0]; if (!f) return;
+    state.logo = await readAsDataURL(f); render(); ev.target.value = '';
+  });
+
+  $('btnAdd').addEventListener('click', async () => {
+    const nome = $('mNome').value.trim().toUpperCase(), ra = $('mRa').value.trim();
+    if (!nome || !ra) { setStatus('Informe ao menos nome e RA.', true); return; }
+    const a = { nome, ra, rm: '', curso: $('mCurso').value.trim(), rg: $('mRg').value.trim(), matricula: $('mMat').value.trim(), ingresso: '' };
+    const f = $('mFoto').files[0]; if (f) a.foto = await readAsDataURL(f);
+    state.demo = false; state.alunos.push(a); render();
+    ['mNome', 'mRa', 'mCurso', 'mRg', 'mMat', 'mFoto'].forEach(id => { $(id).value = ''; });
+    setStatus('Aluno adicionado.');
+  });
+
+  $('btnDemo').addEventListener('click', loadDemo);
+  $('btnLimpar').addEventListener('click', () => { state.alunos = []; state.demo = false; render(); setStatus('Lista limpa.'); });
+  $('btnPrint').addEventListener('click', () => {
+    if (!state.alunos.length) { setStatus('Nenhum aluno na lista.', true); return; }
+    const incompletos = state.alunos.filter(a => !a.ra || !a.nome).length;
+    if (incompletos) setStatus(incompletos + ' aluno(s) sem RA/nome.', true);
+    window.print();
+  });
+
+  function loadDemo() {
+    state.demo = true;
+    state.alunos = [
+      { nome: 'ANA BEATRIZ DOS SANTOS EXEMPLO', ra: '1000001', curso: 'NOVOTEC ADMINISTRACAO', rg: '00.000.001-0', matricula: '03/02/2026' },
+      { nome: 'BRUNO HENRIQUE TESTE DA SILVA', ra: '1000002', curso: 'NOVOTEC ADMINISTRACAO', rg: '00.000.002-0', matricula: '03/02/2026' },
+      { nome: 'CAMILA FERREIRA MODELO', ra: '1000003', curso: 'T. ADMINISTRAÇÃO', rg: '00.000.003-0', matricula: '03/02/2025' },
+      { nome: 'DIEGO ALVES FICTICIO DE OLIVEIRA', ra: '1000004', curso: 'NOVOTEC ADMINISTRACAO', rg: '00.000.004-0', matricula: '03/02/2025' },
+      { nome: 'EDUARDA LIMA EXEMPLAR', ra: '1000005', curso: 'NOVOTEC ADMINISTRACAO', rg: '00.000.005-0', matricula: '03/02/2026' }
+    ];
+    render(); setStatus('Exemplo com dados fictícios carregado.');
+  }
+
+  // ---------- integração com o PWA da portaria (mesma origem) ----------
+  // Lê os alunos (localStorage cp_alunos) e as fotos (IndexedDB cp_fotos) gravados pelo app.
+  // Só com sessão válida no aparelho: sem login, nada é exposto.
+  const APP = {
+    lerJSON(k) { try { return JSON.parse(localStorage.getItem('cp_' + k) || 'null'); } catch (_) { return null; } },
+    logado() { const s = APP.lerJSON('sessao'); return !!(s && s.exp > Date.now()); },
+    chaveTurma: a => `${a.serie}|${a.turma}|${a.habilitacao}`,
+    curso: hab => { const p = String(hab || '').split(' - '); return p[p.length - 1].trim(); },
+    rotulo: a => `${a.serie}º ${APP.curso(a.habilitacao)} – ${String(a.turma || '').replace(/^TURMA\s*/i, 'Turma ')}`.trim(),
+    alunos() { return Object.values(APP.lerJSON('alunos') || {}).filter(a => a && a.ativo !== false && a.rm && a.nome); },
+    fotos() {
+      return new Promise(ok => {
+        const mapa = new Map();
+        if (!window.indexedDB) { ok(mapa); return; }
+        let r;
+        try { r = indexedDB.open('cp_fotos', 1); } catch (_) { ok(mapa); return; }
+        r.onupgradeneeded = () => { r.result.createObjectStore('fotos'); };
+        r.onerror = () => ok(mapa);
+        r.onsuccess = () => {
+          const db = r.result;
+          try {
+            const tx = db.transaction('fotos', 'readonly');
+            const cur = tx.objectStore('fotos').openCursor();
+            cur.onsuccess = () => { const c = cur.result; if (c) { mapa.set(keyOf(c.key), c.value); c.continue(); } };
+            tx.oncomplete = () => { db.close(); ok(mapa); };
+            tx.onerror = () => { db.close(); ok(mapa); };
+          } catch (_) { db.close(); ok(mapa); }
+        };
+      });
+    }
+  };
+
+  function initApp(turmaInicial) {
+    if (!APP.logado()) return false;
+    const todos = APP.alunos();
+    if (!todos.length) return false;
+    const turmas = new Map();
+    todos.forEach(a => turmas.set(APP.chaveTurma(a), APP.rotulo(a)));
+    const sel = $('selTurma');
+    sel.replaceChildren(new Option('Todas as turmas', ''));
+    [...turmas].sort((x, y) => x[1].localeCompare(y[1], 'pt-BR')).forEach(([k, r]) => sel.appendChild(new Option(r, k)));
+    sel.value = turmas.has(turmaInicial) ? turmaInicial : '';
+    $('appSrc').hidden = false;
+    $('btnApp').addEventListener('click', () => carregarDoApp(sel.value));
+    return true;
+  }
+
+  // "NOVOTEC - ADMINISTRAÇÃO" -> "TECNICO EM ADMINISTRAÇÃO" (cursoLabel mostra "T. ADMINISTRAÇÃO", como no modelo)
+  function cursoDoApp(hab) {
+    const c = APP.curso(hab);
+    if (!c) return '';
+    return /^(NOVOTEC|TECNICO|TEC\.?|T\.)\s/.test(norm(c)) ? c : 'TECNICO EM ' + c;
+  }
+
+  async function carregarDoApp(turma) {
+    const lista = APP.alunos()
+      .filter(a => !turma || APP.chaveTurma(a) === turma)
+      .sort((x, y) => String(x.nome).localeCompare(String(y.nome), 'pt-BR'));
+    if (!lista.length) { setStatus('Nenhum aluno nesta turma.', true); return; }
+    setStatus('Carregando fotos…');
+    const fotos = await APP.fotos();
+    fotos.forEach((v, k) => state.fotos.set(k, v));
+    state.demo = false;
+    state.alunos = lista.map(a => ({
+      nome: String(a.nome).toUpperCase(),
+      ra: String(a.ra || a.rm),
+      rm: String(a.rm),
+      curso: cursoDoApp(a.habilitacao),
+      rg: a.rg || '',
+      matricula: a.matricula || '',
+      ingresso: ''
+    }));
+    render();
+    const semFoto = state.alunos.filter(a => !state.fotos.get(keyOf(a.rm))).length;
+    setStatus(`${lista.length} aluno(s) carregado(s) do app` + (semFoto ? ` · ${semFoto} sem foto.` : '.'));
+  }
+
+  loadCfg();
+  const params = new URLSearchParams(location.search);
+  if (params.has('demo')) loadDemo();
+  else {
+    render();
+    if (initApp(params.get('turma') || '') && params.get('fonte') === 'app') carregarDoApp($('selTurma').value);
+  }
+})();
+</script>
+</body>
+</html>
