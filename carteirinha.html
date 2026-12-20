@@ -163,7 +163,7 @@
     site: 'www.eteczonaleste.com.br',
     valIni: '01/07/2026',
     valFim: '01/07/2027',
-    matricula: '',
+    matricula: '01/07/2026',
     curso: '',
     cargo: 'Diretor',
     legal: 'Lei nº 2.208 de 17/08/2001 ref. à obtenção de descontos em estabelecimentos de entretenimento, cultura e lazer. Este documento é de uso pessoal e intransferível; Escola Técnica Estadual da Zona Leste',
@@ -361,6 +361,7 @@
     // validade sempre parte do padrão vigente se o salvo estiver inválido
     if (!validDate(state.cfg.valIni)) state.cfg.valIni = DEFAULTS.valIni;
     if (!validDate(state.cfg.valFim)) state.cfg.valFim = DEFAULTS.valFim;
+    if (!validDate(state.cfg.matricula)) state.cfg.matricula = DEFAULTS.matricula;
     for (const [k, id] of Object.entries(CFG_FIELDS)) {
       $(id).value = state.cfg[k] || '';
       $(id).addEventListener('input', () => {
