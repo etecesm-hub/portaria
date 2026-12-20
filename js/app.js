@@ -22,8 +22,6 @@
     });
     $('#status-sync').addEventListener('click', () => { D.sincronizar(); D.carregarBase().catch(() => {}); U.toast(D.DEMO ? 'Modo demonstração: nada a sincronizar' : 'Sincronizando…'); });
     $('#btn-menu').addEventListener('click', abrirMenu);
-    $('#cart-turma').addEventListener('change', renderCarteirinha);
-    $('#btn-carteirinha').addEventListener('click', abrirCarteirinha);
     $('#resultado').addEventListener('click', () => { $('#resultado').hidden = true; });
     $('#res-cancelar').addEventListener('click', (e) => {
       e.stopPropagation();
@@ -118,7 +116,6 @@
     else Leitor.desligar();
     if (aba === 'hoje') renderHoje();
     if (aba === 'alunos') renderAlunos();
-    if (aba === 'carteirinha') renderCarteirinha();
     window.scrollTo(0, 0);
   }
 
@@ -194,25 +191,10 @@
     atualizarStatus();
   }
 
-  // ------------------------------------------------------------------ Carteirinha
-  function renderCarteirinha() {
-    const alunos = D.alunosDaTurma($('#cart-turma').value);
-    const comFoto = alunos.filter((a) => Fotos.tem(a.rm)).length;
-    $('#cart-info').textContent = alunos.length
-      ? `${alunos.length} aluno(s) · ${comFoto} com foto neste aparelho.`
-      : 'Nenhum aluno cadastrado. Use a aba Importar.';
-    $('#btn-carteirinha').disabled = !alunos.length;
-  }
-  function abrirCarteirinha() {
-    const turma = $('#cart-turma').value;
-    // mesma janela: no app instalado (standalone) uma nova aba abriria fora do app
-    location.href = 'carteirinha.html?fonte=app' + (turma ? '&turma=' + encodeURIComponent(turma) : '');
-  }
-
   // ------------------------------------------------------------------ Turmas
   function preencherTurmas() {
     const opts = D.turmas().map(([k, r]) => `<option value="${esc(k)}">${esc(r)}</option>`).join('');
-    ['#hoje-turma', '#alunos-turma', '#cart-turma'].forEach((s) => {
+    ['#hoje-turma', '#alunos-turma'].forEach((s) => {
       const el = $(s), v = el.value;
       el.innerHTML = `<option value="">Todas as turmas</option>${opts}`;
       el.value = v; if (el.value !== v) el.value = '';
